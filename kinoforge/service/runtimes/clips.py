@@ -68,7 +68,7 @@ class ClipsRuntime:
                 moment_finder=MomentFinders.pick(
                     config, definitions,
                     partial(self._settings.infrelay(request.owner).complete,
-                            AITask.VIRAL_CLIP_FIND),
+                            AITask.VIRAL_CLIP_FIND, reasoning="low"),
                 ),
             ).run(worker)
         finally:

@@ -17,3 +17,21 @@ def test_an_answer_without_a_class_names_none():
 
     assert error.failure == ""
     assert "failure" not in ModelFailure.of("Story", error)
+
+
+
+def test_the_clip_finder_asks_for_short_thinking():
+    from kinoforge.contract import AITask, ModelRef
+    from kinoforge.inference.infrelay import InfrelayClient
+
+    sent = []
+    client = InfrelayClient("http://infrelay")
+    client._infer = lambda task, ref, payload, timeout: sent.append(payload) or {
+        "output": {"type": "text", "value": "[]"}, "provider": "p", "model": "m"}
+
+    client.complete(AITask.VIRAL_CLIP_FIND, ModelRef(), "find", max_tokens=10, temperature=0.1,
+                    reasoning="low")
+    client.complete(AITask.VIRAL_CLIP_FIND, ModelRef(), "find", max_tokens=10, temperature=0.1)
+
+    assert sent[0]["reasoning"] == "low"
+    assert "reasoning" not in sent[1]

@@ -215,16 +215,19 @@ class InfrelayClient:
         return {self.TENANT_HEADER: self._tenant or self.PLATFORM_TENANT}
 
     def complete(self, task: AITask, ref: ModelRef, prompt: str, *, max_tokens: int,
-                 temperature: float, system: str = "") -> Tuple[str, ModelRef]:
+                 temperature: float, system: str = "", reasoning: str = "") -> Tuple[str, ModelRef]:
         """One chat completion: the text, and the provider and model that served it."""
-        result = self._chat(task, ref, system, prompt, temperature, max_tokens)
+        result = self._chat(task, ref, system, prompt, temperature, max_tokens, reasoning=reasoning)
         served = ModelRef(str(result.get("provider") or ""), str(result.get("model") or ""))
         return str(result["output"].get("value") or ""), served
 
     def _chat(self, task: AITask, ref: ModelRef, system: str, user: str, temperature: float,
-              max_tokens: int, conversation: str = "", compact: bool = False) -> Dict[str, Any]:
+              max_tokens: int, conversation: str = "", compact: bool = False,
+              reasoning: str = "") -> Dict[str, Any]:
         payload: Dict[str, Any] = {"system": system, "user": user,
                                    "temperature": temperature, "max_tokens": max_tokens}
+        if reasoning:
+            payload["reasoning"] = reasoning
         if conversation:
             payload["conversation"] = conversation
         if conversation and compact:
