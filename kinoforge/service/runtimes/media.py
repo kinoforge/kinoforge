@@ -204,20 +204,23 @@ class MediaRuntime:
         return {"job_id": job_id, "logs": logger.entries}
 
     @InferenceCharges.reported
-    def clip_job(self, owner: str, job_id: str) -> dict[str, object]:
-        """A queued clip now, once it is done with where the gateway stored it, or its
-        bytes."""
+    def clip_job(
+        self, owner: str, job_id: str, job: dict[str, object] | None = None
+    ) -> dict[str, object]:
+        """A queued clip now, read from the gateway unless the caller has the job the gateway
+        called back with; once done, the gateway's link to it, or its bytes."""
         infrelay = self._settings.infrelay(owner)
-        job = infrelay.job(job_id)
+        if job is None:
+            job = infrelay.job(job_id)
         out: dict[str, object] = {
             "job_id": job_id,
             "status": job.get("status"),
             "queue_position": job.get("queue_position"),
         }
         if job.get("status") == "done":
-            stored, data = infrelay.job_media(job)
-            if stored:
-                out["video_stored"] = stored
+            link, data = infrelay.job_media(job)
+            if link:
+                out["video_link"] = link
             else:
                 out["video_b64"] = base64.b64encode(data).decode()
             out["enhance"] = infrelay.rewrites

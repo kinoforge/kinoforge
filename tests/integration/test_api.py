@@ -219,3 +219,8 @@ class _Recorder:
         from types import SimpleNamespace
 
         return SimpleNamespace(status_code=202)
+
+
+def test_a_clip_read_from_a_called_back_job_must_name_that_job(client):
+    r = client.post("/v1/segments/story/media/video/jobs/job-9", json={"id": "job-8"})
+    assert r.status_code == 400

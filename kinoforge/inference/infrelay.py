@@ -274,15 +274,16 @@ class InfrelayClient:
         return self._jobs("DELETE", f"/v1/jobs/{job_id}")
 
     def job_media(self, job: Dict[str, Any]) -> Tuple[str, bytes]:
-        """A finished job's media: the key the gateway stored it at (no bytes are fetched), or
-        its bytes when it was not stored; what it cost and its prompt rewrite are kept for the
+        """A finished job's media: the gateway's link to it when the gateway stored it (no bytes
+        are fetched), else its bytes; what it cost and its prompt rewrite are kept for the
         caller to bill."""
         result = job.get("result") or {}
         task = AITask(str(job.get("task") or result.get("task") or job.get("kind") or "video"))
         self._answered(task, ModelRef(str(job.get("provider") or ""), str(job.get("model") or "")),
                        result)
-        stored = str(result.get("stored") or "")
-        return (stored, b"") if stored else ("", self._bytes(result))
+        if result.get("stored"):
+            return urljoin(f"{self._url}/", str(result["output"]["value"])), b""
+        return "", self._bytes(result)
 
     def _jobs(
         self, method: str, path: str, *, body: Dict[str, Any] | None = None,

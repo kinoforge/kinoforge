@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Any, Dict
+
+from fastapi import APIRouter, Body, HTTPException
 
 from kinoforge.schemas import (
     ClipJobRequest,
@@ -118,6 +120,18 @@ def submit_clip(request: ClipJobRequest) -> dict:
 )
 def read_clip_job(job_id: str, owner: str = "") -> dict:
     return MediaRuntime.from_env().clip_job(owner, job_id)
+
+
+@router.post(
+    "/v1/segments/story/media/video/jobs/{job_id}",
+    summary="Read a scene clip from the job the gateway called back with",
+    description="As GET .../video/jobs/{job_id}, from the signed job the caller received.",
+    response_model=ClipJobResponse,
+)
+def read_ended_clip_job(job_id: str, job: Dict[str, Any] = Body(...), owner: str = "") -> dict:
+    if job.get("id") != job_id:
+        raise HTTPException(400, "the job is not the one named")
+    return MediaRuntime.from_env().clip_job(owner, job_id, job)
 
 
 @router.delete(
