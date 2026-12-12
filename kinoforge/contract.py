@@ -89,6 +89,28 @@ class ModelRef:
 
 
 @dataclass(frozen=True)
+class TaskRoute:
+    task: str
+    ref: ModelRef = ModelRef()
+    reads: Tuple[str, ...] = ()
+
+    @classmethod
+    def from_mapping(cls, value: Mapping[str, Any]) -> "TaskRoute":
+        inference = value.get("inference")
+        return cls(
+            str(value.get("task") or "").strip(),
+            ModelRef.from_mapping(inference if isinstance(inference, Mapping) else None),
+            tuple(str(read) for read in value.get("reads") or ()),
+        )
+
+    @classmethod
+    def table(cls, value: Optional[Mapping[str, Any]]) -> Dict[str, "TaskRoute"]:
+        routes = {str(key): cls.from_mapping(item) for key, item in (value or {}).items()
+                  if isinstance(item, Mapping)}
+        return {key: route for key, route in routes.items() if route.task}
+
+
+@dataclass(frozen=True)
 class MediaFile:
     """A file a call reads: a link the inference service fetches itself, when the caller has
     one (cloud storage), else its bytes (a self-hosted run's local files)."""

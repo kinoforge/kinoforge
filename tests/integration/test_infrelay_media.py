@@ -141,3 +141,45 @@ def test_render_and_speech_switches_are_sent_only_when_set():
     assert (picked["speech_mode"], picked["camera_style"], picked["preset"]) == (
         "to_camera", "observed", "cartoon",
     )
+
+
+def test_a_task_runs_as_the_gateway_task_and_picks_the_caller_maps_it_to(monkeypatch):
+    import json
+
+    from kinoforge.contract import AITask, ModelRef, TaskRoute
+    from kinoforge.inference.charges import InferenceCharges
+
+    sent: list[tuple[str, dict]] = []
+
+    def handle(request):
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"output": {"type": "text", "value": "ok"},
+                                         "provider": "agnes", "model": "a3", "usage": {}})
+
+    monkeypatch.setattr(
+        InfrelayClient, "_http", httpx.Client(transport=httpx.MockTransport(handle))
+    )
+    tasks = TaskRoute.table({
+        "story.write": {"task": "text", "inference": {
+            "model": "a3", "provider": "agnes", "fallback": [{"model": "m2", "provider": "p2"}]}},
+        "story.direct": {"task": "vision", "reads": ["image"]},
+        "story.ideas": {"inference": {"model": "x"}},
+    })
+    client = InfrelayClient("http://infrelay:8090", tasks=tasks)
+
+    with InferenceCharges.collect() as charges:
+        client.complete(AITask.STORY_WRITE, ModelRef(), "hi", max_tokens=10, temperature=0.5)
+        client.complete(AITask.STORY_WRITE, ModelRef("openrouter", "picked"), "hi", max_tokens=10, temperature=0.5)
+        client.complete(AITask.STORY_DIRECT, ModelRef(), "hi", max_tokens=10, temperature=0.5)
+        client.complete(AITask.STORY_IDEAS, ModelRef(), "hi", max_tokens=10, temperature=0.5)
+
+    paths = [path for path, _ in sent]
+    assert paths == ["/v1/inference/text", "/v1/inference/text", "/v1/inference/vision",
+                     "/v1/inference/story.ideas"]
+    assert sent[0][1]["inference"] == {"model": "a3", "provider": "agnes",
+                                       "fallback": [{"model": "m2", "provider": "p2"}]}
+    assert sent[1][1]["inference"] == {"model": "picked", "provider": "openrouter"}
+    assert sent[2][1]["inference"] == {"model": "auto", "provider": "auto", "reads": ["image"]}
+    assert [charge["task"] for charge in charges] == ["story.write"] * 2 + ["story.direct",
+                                                                           "story.ideas"]
+    assert charges[0]["routed"] is True and charges[1]["routed"] is None

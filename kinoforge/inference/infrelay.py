@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import base64
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from dataclasses import replace
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urljoin
 
 import httpx
 
-from kinoforge.contract import AITask, ImageSpec, MediaFile, ModelRef, VideoSpec
+from kinoforge.contract import AITask, ImageSpec, MediaFile, ModelRef, TaskRoute, VideoSpec
 from kinoforge.inference.charges import InferenceCharges
 from kinoforge.observ import active, shape
 
@@ -54,18 +55,35 @@ class InfrelayClient:
     TENANT_HEADER = "X-Infrelay-Tenant"
     PLATFORM_TENANT = "platform"
 
-    def __init__(self, url: str, token: str = "", tenant: str = "") -> None:
+    def __init__(
+        self, url: str, token: str = "", tenant: str = "",
+        tasks: Optional[Mapping[str, TaskRoute]] = None,
+    ) -> None:
         self._url = url.rstrip("/")
         self._token = token
         self._tenant = tenant
+        self._tasks = dict(tasks or {})
         # Prompt rewrites infrelay ran for this client's calls, for the caller to bill.
         self.rewrites: List[Dict[str, Any]] = []
         # The provider and model that answered the last call; an auto pick only learns them
         # from the answer.
         self.served: Dict[str, str] = {}
 
-    def _body(self, ref: ModelRef, payload: Dict[str, Any]) -> Dict[str, Any]:
-        body: Dict[str, Any] = {"inference": ref.inference(), "input": payload}
+    def _routed(self, task: AITask, ref: ModelRef) -> Tuple[str, ModelRef, Tuple[str, ...], bool]:
+        route = self._tasks.get(task.value)
+        if route is None:
+            return task.value, ref, (), False
+        if ref.model or ref.provider or route.ref.auto:
+            return route.task, ref, route.reads, False
+        return route.task, replace(route.ref, exclude=ref.exclude), route.reads, True
+
+    def _body(
+        self, ref: ModelRef, payload: Dict[str, Any], reads: Tuple[str, ...] = (),
+    ) -> Dict[str, Any]:
+        inference = ref.inference()
+        if reads:
+            inference["reads"] = list(reads)
+        body: Dict[str, Any] = {"inference": inference, "input": payload}
         if self._tenant:
             body["tenant_id"] = self._tenant
         return body
@@ -76,15 +94,16 @@ class InfrelayClient:
         log = active()
         if not self._url:
             raise InfrelayError("INFRELAY_URL is required")
+        name, ref, reads, picked = self._routed(task, ref)
         headers = {"Authorization": f"Bearer {self._token}"} if self._token else {}
-        url = f"{self._url}/v1/inference/{task.value}"
+        url = f"{self._url}/v1/inference/{name}"
         log.debug(f"infrelay -> {task} {ref}", task=task.value, route=str(ref),
                   tenant=self._tenant or None, url=url, timeout=timeout,
                   payload=shape(payload, max_depth=2))
         log.trace(f"infrelay {task} input", **shape(payload, max_depth=1))
         started = time.monotonic()
         try:
-            response = self._admitted(task, ref, url, headers, payload, started + timeout)
+            response = self._admitted(task, ref, url, headers, payload, started + timeout, reads)
             elapsed_ms = int((time.monotonic() - started) * 1000)
             late = response.status_code == 504 and "retry_url" in response.text
             if late:
@@ -99,7 +118,7 @@ class InfrelayClient:
             raise InfrelayError.answered(f"infrelay {task} {ref}", response)
         if not late:
             result = self._json(response, task.value)
-        self._answered(task, ref, result)
+        self._answered(task, ref, result, picked)
         log.debug(f"infrelay <- {task} {ref} {response.status_code} in {elapsed_ms}ms",
                   status=response.status_code, ms=elapsed_ms, served=self.served,
                   output_type=(result.get("output") or {}).get("type"),
@@ -108,7 +127,7 @@ class InfrelayClient:
 
     def _admitted(
         self, task: AITask, ref: ModelRef, url: str, headers: Dict[str, str],
-        payload: Dict[str, Any], deadline: float,
+        payload: Dict[str, Any], deadline: float, reads: Tuple[str, ...] = (),
     ) -> httpx.Response:
         """Infrelay's answer to the call. While it takes no more of the tenant's calls (429)
         the call is sent again after its Retry-After, until the deadline; past it the call is
@@ -116,7 +135,7 @@ class InfrelayClient:
         while True:
             try:
                 response = self._http.post(
-                    url, headers=headers, json=self._body(ref, payload),
+                    url, headers=headers, json=self._body(ref, payload, reads),
                     timeout=max(1.0, deadline - time.monotonic()),
                 )
             except httpx.TimeoutException as exc:
@@ -132,7 +151,9 @@ class InfrelayClient:
             active().debug(f"infrelay {task} {ref} is full for this tenant: again in {wait}s")
             time.sleep(wait)
 
-    def _answered(self, task: AITask, ref: ModelRef, result: Dict[str, Any]) -> None:
+    def _answered(
+        self, task: AITask, ref: ModelRef, result: Dict[str, Any], picked: bool = False,
+    ) -> None:
         """Notes who served a call, what it cost (for the caller to bill) and its rewrite."""
         usage = result.get("usage") or {}
         self.served = {
@@ -146,7 +167,7 @@ class InfrelayClient:
             "credits": int(usage.get("credits") or 0),
             "byok": bool(usage.get("byok")),
             "units": int(usage.get("units") or 1),
-            "routed": usage.get("routed"),
+            "routed": True if picked else usage.get("routed"),
         })
         rewrite = usage.get("enhance")
         if isinstance(rewrite, dict):
@@ -261,9 +282,10 @@ class InfrelayClient:
     ) -> str:
         """Queues a clip on infrelay and returns its job id at once. Infrelay posts the job to
         `callback_url` when it ends; read it with job and job_media."""
-        body = self._body(ref, self._video_payload(prompt, spec))
+        name, ref, reads, _ = self._routed(task, ref)
+        body = self._body(ref, self._video_payload(prompt, spec), reads)
         body["callback_url"] = callback_url
-        job = self._jobs("POST", f"/v1/inference/{task.value}", body=body)
+        job = self._jobs("POST", f"/v1/inference/{name}", body=body)
         active().debug(f"infrelay queued video {ref}", job=job.get("id"), status=job.get("status"))
         return str(job["id"])
 

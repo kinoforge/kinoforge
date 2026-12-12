@@ -125,7 +125,7 @@ class MediaRuntime:
         logger = self._logger(request, "image")
         logger.info(f"image render start ({request.mode})", mode=request.mode)
         ceiling = PromptCeiling(request.prompt_limit)
-        infrelay = self._settings.infrelay(request.owner)
+        infrelay = self._settings.infrelay(request.owner, request.tasks)
         task = AITask.STORY_CAST if request.mode == "character" else AITask.STORY_IMAGE
         painter = self._painter(self._presets(request), partial(infrelay.image, task), ceiling)
         opts = request.options
@@ -167,7 +167,7 @@ class MediaRuntime:
         logger = self._logger(request, "video")
         logger.info("video render start")
         ceiling = PromptCeiling(request.prompt_limit)
-        infrelay = self._settings.infrelay(request.owner)
+        infrelay = self._settings.infrelay(request.owner, request.tasks)
         maker = ClipMaker(
             generate_video=partial(infrelay.video, AITask.STORY_VIDEO), ceiling=ceiling
         )
@@ -190,7 +190,7 @@ class MediaRuntime:
         reads it with clip_job. The prompt is built at the configured ceiling; a smaller one
         the provider declares comes back on the job, for the caller to resubmit with."""
         logger = self._logger(request, "video")
-        infrelay = self._settings.infrelay(request.owner)
+        infrelay = self._settings.infrelay(request.owner, request.tasks)
         maker = ClipMaker(generate_video=MediaUtils.no_media, ceiling=PromptCeiling())
         story, scene, rec = dict(request.story), dict(request.scene), dict(request.rec)
         spec = MediaUtils.clip_spec(request)
@@ -240,7 +240,7 @@ class MediaRuntime:
         logger = self._logger(request, "music")
         logger.info("music render start")
         body = self._bundle(request).require(DefinitionKind.PRESET, request.music_key).body
-        infrelay = self._settings.infrelay(request.owner)
+        infrelay = self._settings.infrelay(request.owner, request.tasks)
         composer = MusicComposer(
             generate_music=partial(infrelay.music, AITask.STORY_MUSIC),
             music_preset=partial(MediaUtils.music_prompt, body),
@@ -258,7 +258,7 @@ class MediaRuntime:
     def render_voice(self, request: VoiceRenderRequest) -> dict[str, object]:
         logger = self._logger(request, "voice")
         logger.info("voice render start")
-        infrelay = self._settings.infrelay(request.owner)
+        infrelay = self._settings.infrelay(request.owner, request.tasks)
         data = infrelay.speech(
             AITask.STORY_VOICE, ModelRef.from_mapping(request.pick), request.text,
             voice=request.options.voice, language=request.options.language,

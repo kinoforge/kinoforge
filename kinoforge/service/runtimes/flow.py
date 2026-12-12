@@ -99,7 +99,7 @@ class FlowRuntime:
                 root=self._settings.shared_root.resolve(),
                 out_dir=request.out_dir,
                 item=request.item,
-                infrelay=self._settings.infrelay(request.owner),
+                infrelay=self._settings.infrelay(request.owner, request.tasks),
                 host=request.host,
                 settings=self._settings,
                 is_cancelled=control.is_cancelled,

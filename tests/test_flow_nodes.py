@@ -22,7 +22,7 @@ class FakeInfrelay:
 
 
 class Settings(ServiceSettings):
-    def infrelay(self, owner=""):
+    def infrelay(self, owner="", tasks=None):
         return self.fake
 
 

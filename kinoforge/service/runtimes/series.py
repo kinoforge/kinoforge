@@ -40,7 +40,7 @@ class SeriesRuntime:
         )
         meter = EventMeter()
         ports = InfrelayTextPorts(
-            self._settings.infrelay(request.owner),
+            self._settings.infrelay(request.owner, request.tasks),
             DefinitionRenderer(bundle),
             budgets=dict(request.config.get("budgets") or {}),
             label="series",

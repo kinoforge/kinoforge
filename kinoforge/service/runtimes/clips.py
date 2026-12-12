@@ -63,11 +63,11 @@ class ClipsRuntime:
         try:
             ClipsPipeline(
                 transcribe_video=GatewayTranscriber(
-                    self._settings, request.owner, request.config["transcription"]
+                    self._settings, request.owner, request.config["transcription"], request.tasks,
                 ).transcribe_video,
                 moment_finder=MomentFinders.pick(
                     config, definitions,
-                    partial(self._settings.infrelay(request.owner).complete,
+                    partial(self._settings.infrelay(request.owner, request.tasks).complete,
                             AITask.VIRAL_CLIP_FIND, reasoning="low"),
                 ),
             ).run(worker)

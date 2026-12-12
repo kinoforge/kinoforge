@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from kinoforge.contract import AITask, ModelRef
 from kinoforge.inference import InfrelayError
@@ -16,12 +16,13 @@ class GatewayTranscriber(Transcriber):
         settings: ServiceSettings,
         owner: str,
         transcription: Mapping[str, Any],
+        tasks: Optional[Mapping[str, Any]] = None,
     ) -> None:
         super().__init__(
             transcription=dict(transcription), cache_dir=settings.cache_dir,
             transcribe_bytes=self._gateway,
         )
-        self._infrelay = settings.infrelay(owner)
+        self._infrelay = settings.infrelay(owner, tasks)
 
     def _gateway(
         self, task: AITask, audio: bytes, ref: ModelRef, **kwargs: Any

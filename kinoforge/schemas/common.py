@@ -34,6 +34,13 @@ class LoggableRequest(BaseModel):
     """Adds an optional per-request console log level (trace|debug|info|success|warning|error)."""
 
     log_level: Optional[str] = Field(default=None)
+    tasks: Dict[str, Dict[str, Any]] = Field(
+        default_factory=dict,
+        description=(
+            "The gateway task and pick each kinoforge task runs as: "
+            "{task: {task, inference, reads}}. A task not named runs as itself on auto."
+        ),
+    )
 
 
 class OperationRequest(LoggableRequest):

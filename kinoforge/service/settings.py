@@ -6,6 +6,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from typing import Any, Mapping, Optional
+
+from kinoforge.contract import TaskRoute
 from kinoforge.inference import InfrelayClient
 
 _DEFAULT_SHARED_ROOT = "/app/output"
@@ -28,6 +31,10 @@ class ServiceSettings:
             cache_dir=Path(os.getenv("KINOFORGE_CACHE_DIR") or shared_root / ".kinoforge-cache"),
         )
 
-    def infrelay(self, owner: str = "") -> InfrelayClient:
+    def infrelay(
+        self, owner: str = "", tasks: Optional[Mapping[str, Any]] = None,
+    ) -> InfrelayClient:
         """An Infrelay client for one caller/tenant."""
-        return InfrelayClient(self.infrelay_url, self.infrelay_token, owner)
+        return InfrelayClient(
+            self.infrelay_url, self.infrelay_token, owner, TaskRoute.table(tasks),
+        )
