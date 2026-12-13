@@ -225,13 +225,13 @@ def test_a_clip_is_queued_with_a_callback_url_and_the_video_payload(monkeypatch)
     client = InfrelayClient("http://gw", tenant="t")
 
     job_id = client.submit_video(
-        AITask.STORY_VIDEO, ModelRef("beam", "h3"), "a kite", spec, "https://core/hook"
+        AITask.STORY_VIDEO, ModelRef("salad", "h3"), "a kite", spec, "https://core/hook"
     )
     client.job(job_id)
 
     (method, url, body), (get, job_url, _) = sent
     assert (method, url, job_id) == ("POST", "http://gw/v1/inference/story.video", "job-1")
-    assert (body["inference"], body["tenant_id"]) == ({"model": "h3", "provider": "beam"}, "t")
+    assert (body["inference"], body["tenant_id"]) == ({"model": "h3", "provider": "salad"}, "t")
     assert body["callback_url"] == "https://core/hook"
     assert body["input"]["dialogue"] == "hi" and body["input"]["music"] is False
     assert (get, job_url) == ("GET", "http://gw/v1/jobs/job-1")
