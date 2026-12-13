@@ -14,9 +14,11 @@ from kinoforge.segments.story.media.prompt_text import LabeledPrompt, PromptText
 GenerateImage = Callable[[ModelRef, str, ImageSpec], bytes]
 
 REFERENCE_ANCHOR = (
-    "Match the reference image for who the characters are (faces, age, hair, build) and how "
-    "the products look (shape, colors, logos); dress them as this shot describes, else as in "
-    "the reference, and compose this new shot instead of copying the reference"
+    "Match the reference image for who the characters are (faces, age, hair, build; an "
+    "animal's kind and colors) and how the products look (shape, colors, logos); keep every "
+    "character its own separate being, never blended with another, and add no one this shot "
+    "does not describe; dress them as this shot describes, else as in the reference, and "
+    "compose this new shot instead of copying the reference"
 )
 
 

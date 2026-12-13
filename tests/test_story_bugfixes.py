@@ -197,3 +197,4 @@ def test_every_named_cast_member_keeps_their_look_however_large_the_cast():
 def test_a_referenced_shot_keeps_who_they_are_but_dresses_them_as_it_describes():
     prompt = _painter().with_reference("Ethan in a fur cloak at the wall")
     assert "faces, age, hair, build" in prompt and "dress them as this shot describes" in prompt
+    assert "never blended with another" in prompt and "add no one this shot" in prompt
