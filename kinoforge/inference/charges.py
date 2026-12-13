@@ -1,6 +1,6 @@
 """What a request's inference calls cost, collected wherever they run (an ambient list, like the
 bound logger: pool workers started with `with_context` add to it too), for the caller to bill.
-Each entry is one answered call: {task, kind, provider, model, credits, byok, units}."""
+Each entry is one answered call: {task, modality, provider, model, credits, byok, units}."""
 
 from __future__ import annotations
 

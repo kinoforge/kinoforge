@@ -111,7 +111,7 @@ def test_the_catalog_describes_every_node_with_its_config_schema():
     assert nodes["story.write"]["needs"] == ["screenwriter"]
     assert nodes["output.publish"]["host"] is True
     image = nodes["generate.image"]
-    assert image["media"] == "image"
+    assert image["modality"] == "image"
     assert image["config"]["properties"]["seed"]["minimum"] == 0
     assert [port["name"] for port in image["inputs"]] == ["prompt", "reference"]
 

@@ -8,11 +8,11 @@ from kinoforge.schemas import StoryWriteRequest
 from kinoforge.segments.flow.nodes.base import (
     FlowError,
     HostNeed,
+    Modality,
     ModelChoice,
     NodeConfig,
     NodeContext,
     NodeGroup,
-    NodeMedia,
     NodeSpec,
     language_field,
     model_field,
@@ -28,7 +28,7 @@ TITLE_CHARS = 60
 
 
 class WriterConfig(NodeConfig):
-    model: ModelChoice = model_field(NodeMedia.TEXT)
+    model: ModelChoice = model_field(Modality.TEXT)
     scene_count: int = Field(default=6, ge=1, le=20, title="Scenes")
     aspect_ratio: VideoAspectRatio = Field(default=VideoAspectRatio.PORTRAIT, title="Aspect")
     language: str = language_field()
@@ -43,7 +43,7 @@ class Writer(NodeSpec):
     inputs = (Port("brief", "Brief", PortType.TEXT, required=True),)
     outputs = (Port("story", "Story", PortType.STORY),)
     config = WriterConfig
-    media = NodeMedia.TEXT
+    modality = Modality.TEXT
     needs = (HostNeed.SCREENWRITER,)
     most = 2
 

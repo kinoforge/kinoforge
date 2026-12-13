@@ -238,7 +238,7 @@ def test_a_clip_is_queued_with_a_callback_url_and_the_video_payload(monkeypatch)
 
 
 TRANSCRIPT = {"type": "transcript", "value": "hi", "meta": {"segments": [{"text": "hi"}]}}
-WHISPERED = {"provider": "whisper", "model": "turbo", "kind": "transcribe",
+WHISPERED = {"provider": "whisper", "model": "turbo", "modality": "transcribe",
              "output": TRANSCRIPT, "usage": {"credits": 24, "units": 3}}
 
 
@@ -298,7 +298,7 @@ def test_every_answered_call_is_reported_with_its_price(monkeypatch):
 
     def post(url, headers, json, timeout):
         return SimpleNamespace(status_code=200, text="", json=lambda: {
-            "provider": "kinoforge", "model": "story-auto", "kind": "text",
+            "provider": "kinoforge", "model": "story-auto", "modality": "text",
             "output": {"type": "text", "value": "hello"}, "usage": {"credits": 2, "byok": False},
         })
 

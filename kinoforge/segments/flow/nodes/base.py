@@ -27,12 +27,12 @@ class NodeGroup(StrEnum):
     OUTPUT = "output"
 
 
-class NodeMedia(StrEnum):
-    """The model catalog kind a node's model picker lists, and what its run is priced as."""
+class Modality(StrEnum):
+    """The modality a node's model picker lists, and what its run is priced as."""
 
     TEXT = "text"
     IMAGE = "image"
-    TTS = "tts"
+    AUDIO = "audio"
     MUSIC = "music"
     VIDEO = "video"
 
@@ -92,11 +92,11 @@ def style_field() -> Any:
     )
 
 
-def model_field(media: NodeMedia) -> Any:
+def model_field(modality: Modality) -> Any:
     return Field(
         default_factory=ModelChoice,
         title="Model",
-        json_schema_extra={"widget": "model", "media": media.value},
+        json_schema_extra={"widget": "model", "modality": modality.value},
     )
 
 
@@ -164,7 +164,7 @@ class NodeSpec:
     inputs: ClassVar[Tuple[Port, ...]] = ()
     outputs: ClassVar[Tuple[Port, ...]] = ()
     config: ClassVar[Type[NodeConfig]] = NodeConfig
-    media: ClassVar[Optional[NodeMedia]] = None
+    modality: ClassVar[Optional[Modality]] = None
     needs: ClassVar[Tuple[HostNeed, ...]] = ()
     host: ClassVar[bool] = False
     # At least one of these inputs must be connected (beyond each port's own `required`).
@@ -197,7 +197,7 @@ class NodeSpec:
             "inputs": [port.describe() for port in cls.inputs],
             "outputs": [port.describe() for port in cls.outputs],
             "config": cls.config.model_json_schema(),
-            "media": cls.media.value if cls.media else None,
+            "modality": cls.modality.value if cls.modality else None,
             "needs": [need.value for need in cls.needs],
             "host": cls.host,
             "one_of": list(cls.one_of),

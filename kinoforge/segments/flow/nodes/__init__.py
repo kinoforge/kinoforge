@@ -7,9 +7,9 @@ from typing import Dict, Type
 from kinoforge.segments.flow.nodes.base import (
     FlowError,
     HostNeed,
+    Modality,
     NodeContext,
     NodeGroup,
-    NodeMedia,
     NodeSpec,
 )
 from kinoforge.segments.flow.nodes.edit import Captions, Concat, Mix, Trim
@@ -35,4 +35,4 @@ NODES: Dict[str, Type[NodeSpec]] = {
     )
 }
 
-__all__ = ["NODES", "FlowError", "HostNeed", "NodeContext", "NodeGroup", "NodeMedia", "NodeSpec"]
+__all__ = ["NODES", "FlowError", "HostNeed", "Modality", "NodeContext", "NodeGroup", "NodeSpec"]

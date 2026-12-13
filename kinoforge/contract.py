@@ -7,7 +7,7 @@ from typing import Any, Dict, Mapping, Optional, Protocol, Tuple, runtime_checka
 
 class AITask(StrEnum):
     """What an inference call is for; the gateway routes each task (Infrelay's AITask). The
-    kinds are the general-purpose tasks."""
+    modalities are the general-purpose tasks."""
 
     TEXT = "text"
     IMAGE = "image"

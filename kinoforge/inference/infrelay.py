@@ -162,7 +162,7 @@ class InfrelayClient:
         }
         InferenceCharges.add({
             "task": task.value,
-            "kind": str(result.get("kind") or ""),
+            "modality": str(result.get("modality") or ""),
             **self.served,
             "credits": int(usage.get("credits") or 0),
             "byok": bool(usage.get("byok")),
@@ -300,7 +300,7 @@ class InfrelayClient:
         are fetched), else its bytes; what it cost and its prompt rewrite are kept for the
         caller to bill."""
         result = job.get("result") or {}
-        task = AITask(str(job.get("task") or result.get("task") or job.get("kind") or "video"))
+        task = AITask(str(job.get("task") or result.get("task") or job.get("modality") or "video"))
         self._answered(task, ModelRef(str(job.get("provider") or ""), str(job.get("model") or "")),
                        result)
         if result.get("stored"):

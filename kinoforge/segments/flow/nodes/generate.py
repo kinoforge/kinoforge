@@ -12,11 +12,11 @@ from kinoforge.segments.flow.nodes.base import (
     FlowError,
     HostNeed,
     MediaKinds,
+    Modality,
     ModelChoice,
     NodeConfig,
     NodeContext,
     NodeGroup,
-    NodeMedia,
     NodeSpec,
     language_field,
     model_field,
@@ -80,7 +80,7 @@ class TextGenConfig(NodeConfig):
     )
     temperature: float = Field(default=0.7, ge=0, le=2, title="Temperature")
     max_tokens: int = Field(default=1000, ge=16, le=8000, title="Max tokens")
-    model: ModelChoice = model_field(NodeMedia.TEXT)
+    model: ModelChoice = model_field(Modality.TEXT)
 
 
 class TextGen(NodeSpec):
@@ -91,7 +91,7 @@ class TextGen(NodeSpec):
     inputs = (PROMPT,)
     outputs = (Port("text", "Text", PortType.TEXT),)
     config = TextGenConfig
-    media = NodeMedia.TEXT
+    modality = Modality.TEXT
 
     def run(self, ctx: NodeContext, inputs: Dict[str, Any], config: Any) -> Dict[str, Any]:
         text, _ = ctx.infrelay.complete(
@@ -115,7 +115,7 @@ class ImageGenConfig(NodeConfig):
     aspect_ratio: Aspect = Field(default=Aspect.PORTRAIT, title="Aspect")
     negative: str = Field(default="", max_length=2000, title="Avoid")
     seed: int = Field(default=0, ge=0, le=2**31 - 1, title="Seed (0 is random)")
-    model: ModelChoice = model_field(NodeMedia.IMAGE)
+    model: ModelChoice = model_field(Modality.IMAGE)
 
 
 class ImageGen(NodeSpec):
@@ -126,7 +126,7 @@ class ImageGen(NodeSpec):
     inputs = (PROMPT, Port("reference", "Reference", PortType.IMAGE, hint=ModelHint.REFERENCE))
     outputs = (Port("image", "Image", PortType.IMAGE),)
     config = ImageGenConfig
-    media = NodeMedia.IMAGE
+    modality = Modality.IMAGE
     needs = (HostNeed.PRESETS,)
 
     def run(self, ctx: NodeContext, inputs: Dict[str, Any], config: Any) -> Dict[str, Any]:
@@ -194,7 +194,7 @@ class VideoGenConfig(NodeConfig):
         default=0, ge=0, le=SpokenLength.MOST_PAD, title="Speaking pad",
         description="Seconds added after the line when Speaking pace sets the length.",
     )
-    model: ModelChoice = model_field(NodeMedia.VIDEO)
+    model: ModelChoice = model_field(Modality.VIDEO)
 
 
 class VideoGen(NodeSpec):
@@ -219,7 +219,7 @@ class VideoGen(NodeSpec):
     outputs = (Port("video", "Video", PortType.VIDEO),)
     apart = ("dialogue", "audio")
     config = VideoGenConfig
-    media = NodeMedia.VIDEO
+    modality = Modality.VIDEO
     needs = (HostNeed.PRESETS,)
     # Clips are made small; an upscale comes after.
     resolution = Resolution.SD
@@ -253,7 +253,7 @@ class VoiceConfig(NodeConfig):
     retired = ("voice",)
 
     language: str = language_field()
-    model: ModelChoice = model_field(NodeMedia.TTS)
+    model: ModelChoice = model_field(Modality.AUDIO)
 
 
 class VoiceGen(NodeSpec):
@@ -264,7 +264,7 @@ class VoiceGen(NodeSpec):
     inputs = (Port("text", "Text", PortType.TEXT, required=True),)
     outputs = (Port("audio", "Audio", PortType.AUDIO),)
     config = VoiceConfig
-    media = NodeMedia.TTS
+    modality = Modality.AUDIO
 
     def run(self, ctx: NodeContext, inputs: Dict[str, Any], config: Any) -> Dict[str, Any]:
         data = ctx.infrelay.speech(
@@ -275,7 +275,7 @@ class VoiceGen(NodeSpec):
 
 class MusicConfig(NodeConfig):
     seconds: int = Field(default=30, ge=5, le=240, title="Seconds")
-    model: ModelChoice = model_field(NodeMedia.MUSIC)
+    model: ModelChoice = model_field(Modality.MUSIC)
 
 
 class MusicGen(NodeSpec):
@@ -286,7 +286,7 @@ class MusicGen(NodeSpec):
     inputs = (PROMPT,)
     outputs = (Port("audio", "Music", PortType.AUDIO),)
     config = MusicConfig
-    media = NodeMedia.MUSIC
+    modality = Modality.MUSIC
 
     def run(self, ctx: NodeContext, inputs: Dict[str, Any], config: Any) -> Dict[str, Any]:
         data = ctx.infrelay.music(
