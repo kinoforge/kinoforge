@@ -72,6 +72,12 @@ def test_image_payload_comes_from_the_spec(monkeypatch):
     }
 
 
+def test_a_call_with_no_owner_is_made_for_the_platform(monkeypatch):
+    sent = _capture(monkeypatch, {"type": "b64", "value": base64.b64encode(b"png").decode()})
+    InfrelayClient("http://gw").image(AITask.STORY_IMAGE, ModelRef("fal", "flux"), "a cat", ImageSpec())
+    assert sent[0]["tenant_id"] == InfrelayClient.PLATFORM_TENANT
+
+
 def test_video_payload_carries_dialogue_and_music_off(monkeypatch):
     sent = _capture(monkeypatch, {"type": "b64", "value": base64.b64encode(b"mp4").decode()})
     spec = VideoSpec(seconds=5, resolution=720, aspect_ratio="9:16", dialogue="hi",

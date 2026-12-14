@@ -83,10 +83,8 @@ class InfrelayClient:
         inference = ref.inference()
         if reads:
             inference["reads"] = list(reads)
-        body: Dict[str, Any] = {"inference": inference, "input": payload}
-        if self._tenant:
-            body["tenant_id"] = self._tenant
-        return body
+        return {"inference": inference, "input": payload,
+                "tenant_id": self._tenant or self.PLATFORM_TENANT}
 
     def _infer(
         self, task: AITask, ref: ModelRef, payload: Dict[str, Any], *, timeout: float
