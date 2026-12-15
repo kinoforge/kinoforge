@@ -94,11 +94,13 @@ class StageWriter:
     def _brief(rec: dict, given: list[dict]) -> str:
         story = rec.get("story") or {}
         scenes = story.get("scenes") or []
+        directions = [clean_text(scene.get("prompt")) for scene in scenes]
         return json.dumps(
             {
                 "topic": clean_text(story.get("logline")) or clean_text(story.get("title")),
                 "brief": clean_text((rec.get("input") or {}).get("description")),
                 "narration": [clean_text(scene.get("narration")) for scene in scenes],
+                **({"visual_directions": directions} if any(directions) else {}),
                 "given_files": given,
             },
             ensure_ascii=False,

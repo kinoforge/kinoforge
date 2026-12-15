@@ -484,3 +484,18 @@ def test_an_answer_with_nothing_readable_may_be_asked_again_later():
     assert BoardCheck.failed("unread", None) == {"ok": False, "error": "unread", "retry": True}
     refused = BoardCheck.failed("bad", {"cards": []})
     assert "retry" not in refused and refused["answer"] == {"cards": []}
+
+
+def test_visual_directions_follow_their_scene_in_planning_and_redraws():
+    story = {
+        "scenes": [
+            {"narration": "Start with a seed."},
+            {"narration": "It grows.", "prompt": "Label the roots."},
+        ]
+    }
+    stage = json.loads(StageWriter._brief({"story": story}, []))
+    assert stage["visual_directions"] == ["", "Label the roots."]
+    assert "visual_direction" not in json.loads(BoardWriter._brief(story, 0, {}))
+    board = json.loads(BoardWriter._brief(story, 1, {}))
+    assert board["visual_direction"] == "Label the roots."
+    assert board["narration"] == "It grows."

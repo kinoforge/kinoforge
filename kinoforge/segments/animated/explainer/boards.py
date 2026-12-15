@@ -187,12 +187,14 @@ class BoardWriter:
         def narration(i: int) -> str:
             return clean_text(scenes[i].get("narration")) if 0 <= i < len(scenes) else ""
 
+        direction = clean_text(scenes[index].get("prompt"))
         return json.dumps(
             {
                 "topic": clean_text(story.get("logline")) or clean_text(story.get("title")),
                 "scene": index + 1,
                 "of": len(scenes),
                 "narration": narration(index),
+                **({"visual_direction": direction} if direction else {}),
                 "before": narration(index - 1),
                 "after": narration(index + 1),
                 **({"stage": shared} if shared else {}),
